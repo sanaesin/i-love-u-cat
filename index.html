@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Word Cat</title>
+  <style>
+    body { margin: 0; background: black; overflow: hidden; }
+  </style>
+</head>
+<body>
+  <canvas id="screen"></canvas>
+  <script>
+    const canvas = document.getElementById("screen");
+    const pen = canvas.getContext("2d", { willReadFrequently: true });
+    const size = 600;
+
+    // keep the cat in the middle, even when the window changes size
+    let startX = 0;
+    let startY = 0;
+
+    function fitScreen() {
+      canvas.width = innerWidth;
+      canvas.height = innerHeight;
+      pen.font = "bold 5px Consolas";
+      startX = (innerWidth - size) / 2 + 25; // the cat is a bit to the left in the picture
+      startY = Math.max(0, (innerHeight - size) / 2);
+    }
+
+    fitScreen();
+    addEventListener("resize", fitScreen);
+
+    // 1. make a hidden canvas for the picture
+    const hidden = document.createElement("canvas");
+    hidden.width = size;
+    hidden.height = size;
+    const hiddenPen = hidden.getContext("2d");
+    hiddenPen.font = "500px Arial";
+    hiddenPen.textAlign = "center";
+    hiddenPen.textBaseline = "middle";
+
+
+    // 3. draw letters using those colors
+    const words = "iloveu";
+    let count = 0;
+     const letters = [];
+    function makeLetters() {
+      const colors = hiddenPen.getImageData(0, 0, size, size).data;
+      letters.length = 0;
+    for (let y = 0; y < size; y += 4) {
+      for (let x = 0; x < size; x += 3) {
+        const i = (y * size + x) * 4;
+        const red = colors[i];
+        const green = colors[i + 1];
+        const blue = colors[i + 2];
+
+        if (red + green + blue >100) {
+                   letters.push({
+            char: words[count % words.length],
+            color: `rgb(${red}, ${green}, ${blue})`,
+            homeX: x,
+            homeY: y,
+            x: Math.random() * innerWidth,
+            y: Math.random() * innerHeight
+          });
+          count++;
+        }
+      }
+    }
+        }
+
+    makeLetters();
+        const pushSize = 80;
+    const mouse = { x: -999, y: -999 };
+
+    addEventListener("mousemove", function (event) {
+      mouse.x = event.clientX;
+      mouse.y = event.clientY;
+    });
+        const hearts = [];
+
+    for (let n = 0; n < 40; n++) {
+      hearts.push({
+        x: Math.random() * innerWidth,
+        y: Math.random() * innerHeight,
+        size: 6 + Math.random() * 8,
+        color: Math.random() < 0.5 ? "white" : "hotpink",
+        age: Math.random()
+      });
+    }
+
+    function drawHearts() {
+      for (const heart of hearts) {
+        heart.age += 0.01;
+        heart.y -= 0.3;
+
+        if (heart.age > 1) {
+          heart.age = 0;
+          heart.x = Math.random() * innerWidth;
+          heart.y = Math.random() * innerHeight;
+        }
+
+        pen.globalAlpha = Math.sin(heart.age * Math.PI);
+        pen.fillStyle = heart.color;
+        pen.font = heart.size + "px Arial";
+        pen.fillText("♥", heart.x, heart.y);
+      }
+
+      pen.globalAlpha = 1;
+      pen.font = "bold 5px Consolas";
+    }
+        function draw() {
+      pen.clearRect(0, 0, innerWidth, innerHeight);
+
+      for (const letter of letters) {
+        let goalX = startX + letter.homeX;
+        let goalY = startY + letter.homeY;
+
+        const dx = goalX - mouse.x;
+        const dy = goalY - mouse.y;
+        const distance = Math.hypot(dx, dy);
+
+        if (distance > 0 && distance < pushSize) {
+          goalX = mouse.x + dx / distance * pushSize;
+          goalY = mouse.y + dy / distance * pushSize;
+        }
+
+        letter.x += (goalX - letter.x) * 0.1;
+        letter.y += (goalY - letter.y) * 0.1;
+        pen.fillStyle = letter.color;
+        pen.fillText(letter.char, letter.x, letter.y);
+      }
+            drawHearts();
+      requestAnimationFrame(draw);
+    }
+
+    draw();
+            function usePicture(picture) {
+      const scale = Math.min(size / picture.width, size / picture.height);
+      const width = picture.width * scale;
+      const height = picture.height * scale;
+
+      hiddenPen.clearRect(0, 0, size, size);
+      hiddenPen.filter = "brightness(1.4)";
+      hiddenPen.drawImage(picture, (size - width) / 2, (size - height) / 2, width, height);
+      makeLetters();
+    }
+
+    const myCat = new Image();
+    myCat.src = "heart-cat.png";
+    myCat.onload = function () {
+      usePicture(myCat);
+    };
+
+  </script>
+</body>
+</html>
